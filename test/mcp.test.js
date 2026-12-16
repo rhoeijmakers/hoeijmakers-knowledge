@@ -319,8 +319,11 @@ test("search_blog still fuses Algolia and Vectorize results", async () => {
     assert.equal(modernResult.resultType, "complete");
     assert.match(modernResult.content[0].text, /Match: algolia\+vectorize/);
     assert.equal(fetchMock.mock.calls.length, 2);
-    assert.equal(events.filter((event) => event.blobs[0] === "article_result").length, 2);
-    assert.equal(events.find((event) => event.blobs[0] === "article_result").blobs[6], "https://hoeijmakers.net/public-article/");
+    // One row per search call (two calls here), each listing the one result.
+    const resultRows = events.filter((event) => event.blobs[0] === "article_results");
+    assert.equal(resultRows.length, 2);
+    assert.ok(resultRows.every((event) => event.blobs[6] === "https://hoeijmakers.net/public-article/" && event.doubles[0] === 1));
+    assert.match(resultRows[0].blobs[19], /^https:\/\/hoeijmakers\.net\/public-article\/\t/);
   } finally {
     fetchMock.mock.restore();
   }
@@ -356,7 +359,7 @@ test("browse_articles applies date and tag filters before pagination", async () 
     assert.equal(requests.length, 2);
     assert.equal(events.length, 4);
     assert.match(events[0].blobs[4], /tag: artificial-intelligence · vanaf 2026-01-01 · t\/m 2026-12-31 · oudste eerst · pagina 2/);
-    assert.equal(events[1].blobs[0], "article_result");
+    assert.equal(events[1].blobs[0], "article_results");
     assert.equal(events[1].blobs[6], "https://hoeijmakers.net/example/");
     for (const url of requests) {
       assert.equal(url.pathname, "/ghost/api/content/posts/");
@@ -422,7 +425,7 @@ test("author searches return the canonical About page through MCP and GET search
   assert.match(result.content[0].text, /Official author profile: About Rob Hoeijmakers/);
   assert.match(result.content[0].text, /https:\/\/hoeijmakers.net\/about\//);
   assert.ok(events.some((event) => event.blobs[0] === "search_blog"));
-  assert.ok(events.every((event) => event.blobs[0] !== "article_result"));
+  assert.ok(events.every((event) => event.blobs[0] !== "article_results"));
 
   const url = new URL("/search", endpoint);
   url.searchParams.set("q", "Who is Rob Hoeijmakers?");
@@ -512,7 +515,7 @@ test("an author lookup returns only the profile, without searching the indexes",
     assert.match(profile, /^Official author profile: About Rob Hoeijmakers/);
     assert.doesNotMatch(profile, /Search results for|First result/);
     assert.equal(mockFetch.mock.callCount(), 0);
-    assert.equal(events.filter((event) => event.blobs[0] === "article_result").length, 0);
+    assert.equal(events.filter((event) => event.blobs[0] === "article_results").length, 0);
 
     // A bare name search is a brand search: the profile, not articles that mention the name.
     for (const brand of ["Hoeijmakers", "hoeijmakers.net", "Rob Hoeijmakers"]) {
@@ -700,8 +703,8 @@ test("tool calls, article rows and protocol rows use separate sampling indexes",
     const index = (action) => events.filter((event) => event.blobs[0] === action).map((event) => event.indexes?.[0]);
     assert.deepEqual(index("tools/list"), ["protocol"]);
     assert.deepEqual(index("search_blog"), ["tool"]);
-    assert.ok(index("article_result").length >= 2);
-    assert.ok(index("article_result").every((value) => value === "article"));
+    assert.ok(index("article_results").length >= 1);
+    assert.ok(index("article_results").every((value) => value === "article"));
   } finally {
     fetchMock.mock.restore();
   }
