@@ -30,19 +30,35 @@ test("a tool call writes the documented index, blobs and doubles", () => {
   recordToolCall(env, "search_blog", "ok", 3, 120, fakeRequest(), "article:Title", "a search", "semantic-only");
   assert.deepEqual(points, [{
     indexes: ["tool"],
-    blobs: ["search_blog", "ok", "Claude (owned)", "NL", "article:Title", "a search", "", ...requestBlobs, "semantic-only"],
+    blobs: ["search_blog", "ok", "Claude (owned)", "NL", "article:Title", "a search", "", ...requestBlobs, "semantic-only", ""],
     doubles: [3, 120, ...networkDoubles],
   }]);
 });
 
-test("each returned article writes its source, title, URL and position", () => {
+test("returned articles write one row with every URL and title, in order", () => {
   const { points, env } = capture();
-  recordArticleResults(env, fakeRequest(), "search_blog", [{ title: "A title", url: "https://hoeijmakers.net/a/?x=1#y" }], "a search");
+  recordArticleResults(env, fakeRequest(), "search_blog", [
+    { title: "A title", url: "https://hoeijmakers.net/a/?x=1#y" },
+    { title: "Off site", url: "https://example.com/x/" },
+    { title: "B\ttitle", url: "https://hoeijmakers.net/b/" },
+  ], "a search");
   assert.deepEqual(points, [{
     indexes: ["article"],
-    blobs: ["article_result", "search_blog", "Claude (owned)", "NL", "A title", "a search", "https://hoeijmakers.net/a/", ...requestBlobs, ""],
-    doubles: [1, 0, ...networkDoubles],
+    blobs: ["article_results", "search_blog", "Claude (owned)", "NL", "A title", "a search", "https://hoeijmakers.net/a/", ...requestBlobs, "",
+      "https://hoeijmakers.net/a/\tA title\nhttps://hoeijmakers.net/b/\tB title"],
+    doubles: [2, 0, ...networkDoubles],
   }]);
+});
+
+test("a long result list stays under the cap and drops whole lines", async () => {
+  const { articleList, ARTICLE_LIST_MAX } = await import("../src/usage-events.js");
+  const many = Array.from({ length: 100 }, (_, i) => ({ title: "T".repeat(150), url: `https://hoeijmakers.net/article-${i}/` }));
+  const list = articleList(many);
+  assert.ok(list.length <= ARTICLE_LIST_MAX);
+  assert.ok(list.split("\n").every((line) => /^https:\/\/hoeijmakers\.net\/article-\d+\/\tT{150}$/.test(line)));
+  const { points, env } = capture();
+  recordArticleResults(env, fakeRequest(), "browse_articles", [{ title: "x", url: "https://example.com/" }]);
+  assert.equal(points.length, 0, "nothing is written when no article qualifies");
 });
 
 test("a protocol request writes the same layout, with unknown actions grouped", () => {
@@ -50,7 +66,7 @@ test("a protocol request writes the same layout, with unknown actions grouped", 
   recordProtocolRequest(env, fakeRequest(), "made/up", "error", 5, "why");
   assert.deepEqual(points, [{
     indexes: ["protocol"],
-    blobs: ["other/invalid", "error", "Claude (owned)", "NL", "", "", "", ...requestBlobs, "why"],
+    blobs: ["other/invalid", "error", "Claude (owned)", "NL", "", "", "", ...requestBlobs, "why", ""],
     doubles: [0, 5, ...networkDoubles],
   }]);
 });

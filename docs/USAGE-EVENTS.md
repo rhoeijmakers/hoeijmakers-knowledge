@@ -16,7 +16,7 @@ One sampling key per row, so bursts of one kind do not push another out of the s
 | Value | Rows |
 | --- | --- |
 | `tool` | A tool call |
-| `article` | An `article_result` row |
+| `article` | An `article_results` row (older data: `article_result` rows) |
 | `protocol` | Everything else |
 
 ## Actions and outcomes
@@ -24,7 +24,8 @@ One sampling key per row, so bursts of one kind do not push another out of the s
 | Kind | `blob1` (action) | `blob2` (outcome) |
 | --- | --- | --- |
 | Tool call | `search_blog`, `browse_articles`, `fetch_article`, `list_tags`, `about_server`, `about_author`, `about_collection` | `ok`, `empty` or `error` |
-| Article result | `article_result` | The tool that returned it: `search_blog`, `browse_articles` or `fetch_article` |
+| Article results | `article_results` | The tool that returned them: `search_blog`, `browse_articles` or `fetch_article` |
+| Article result (until 16 Dec 2026) | `article_result` | As above; one row per article. Analytics Engine sampled these when a response held many articles, so per-article counts from them are incomplete |
 | Protocol | `initialize`, `notifications/initialized`, `ping`, `server/discover`, `tools/list`, `tools/call rejected`, `http/get`, `http/options`, `http/forbidden`, `other/invalid` | `ok` or `error` |
 
 Rows written before the labels became English use `overig/ongeldig` for `other/invalid`.
@@ -39,9 +40,9 @@ Strings have control characters replaced by spaces, are trimmed and are cut to t
 | `blob2` | Outcome, or for `article_result` the source tool | |
 | `blob3` | Client category, see below | |
 | `blob4` | Country code from Cloudflare, `--` if unknown | 2 |
-| `blob5` | Subject. `search_blog`: `article:<title>` or `profile:<title>` of the top result. `fetch_article`: `article:<title>`. `browse_articles`: the filters used (Dutch labels). `article_result`: the article title | 160 |
-| `blob6` | Search term, for `search_blog` and its `article_result` rows | 240 |
-| `blob7` | Article URL without query or fragment, on `article_result` rows only | 300 |
+| `blob5` | Subject. `search_blog`: `article:<title>` or `profile:<title>` of the top result. `fetch_article`: `article:<title>`. `browse_articles`: the filters used (Dutch labels). `article_results`: the title of the first article listed (`article_result`: the article title) | 160 |
+| `blob6` | Search term, for `search_blog` and its `article_results` rows | 240 |
+| `blob7` | Article URL without query or fragment: the first article listed on `article_results` rows (the article on `article_result` rows); empty elsewhere | 300 |
 | `blob8` | Client IP address (`CF-Connecting-IP`) | 64 |
 | `blob9` | `User-Agent` header | 500 |
 | `blob10` | `Origin` header | 256 |
@@ -54,12 +55,13 @@ Strings have control characters replaced by spaces, are trimmed and are cut to t
 | `blob17` | HTTP method | 12 |
 | `blob18` | Request path, without query string | 160 |
 | `blob19` | Detail: why a call or request failed, or `semantic-only` when a search had no keyword match | 240 |
+| `blob20` | On `article_results` rows: every returned article, one line each as `<url>` TAB `<title>`, in result order (position = line number). Lines that would push it past 6000 characters are left out whole. Empty elsewhere, and absent on rows written before 16 Dec 2026 | 6000 |
 
 ## Doubles
 
 | Field | Holds |
 | --- | --- |
-| `double1` | Number of results. On `article_result` rows: the article's position, starting at 1. `0` on protocol rows |
+| `double1` | Number of results. On `article_results` rows: the number of articles in `blob20`. On older `article_result` rows: the article's position, starting at 1. `0` on protocol rows |
 | `double2` | Duration in milliseconds; `0` where not measured |
 | `double3` | Network number (ASN), `0` if unknown |
 | `double4` | Latitude, `0` if unknown |
