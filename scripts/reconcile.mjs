@@ -27,6 +27,8 @@ import {
   postIdFromAlgoliaId,
   toVectorizeChunks,
   vectorizeChunkId,
+  INDEXED_PAGE_SLUGS,
+  PAGE_TYPE,
 } from "../lib/schema.js";
 
 const GHOST_URL = "https://hoeijmakers.net";
@@ -168,14 +170,22 @@ function readLastSuccess(namespaceId) {
   }
 }
 
+// Indexed pages are expected in Algolia only (see INDEXED_PAGE_SLUGS in lib/schema.js).
+async function fetchIndexedPages() {
+  const url = `${GHOST_URL}/ghost/api/content/pages/?key=${GHOST_KEY}&filter=slug:[${INDEXED_PAGE_SLUGS.join(",")}]&limit=all&include=tags`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Ghost API error: ${res.status}`);
+  return (await res.json()).pages;
+}
+
 // -------------------------
 // Fix mode
 // -------------------------
-async function fixIngest(id) {
+async function fixIngest(id, type) {
   const res = await fetch(`${WORKER_URL}/ingest`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Ingest-Secret": INGEST_SECRET },
-    body: JSON.stringify({ id }),
+    body: JSON.stringify(type ? { id, type } : { id }),
   });
   if (!res.ok) throw new Error(`ingest ${id}: HTTP ${res.status} ${await res.text()}`);
 }
@@ -195,12 +205,13 @@ async function fixDelete(id) {
 async function main() {
   console.log(`Reconciling against Algolia index "${ALGOLIA_INDEX}" and Vectorize index "${VECTORIZE_INDEX}"...`);
 
-  const [posts, algoliaRecords, vectorizeIds] = await Promise.all([
+  const [posts, pages, algoliaRecords, vectorizeIds] = await Promise.all([
     fetchAllPosts(),
+    fetchIndexedPages(),
     browseAlgolia(),
     listAllVectorizeIds(),
   ]);
-  console.log(`Ghost: ${posts.length} posts. Algolia: ${algoliaRecords.size} records. Vectorize: ${vectorizeIds.size} vectors.`);
+  console.log(`Ghost: ${posts.length} posts, ${pages.length} indexed page(s). Algolia: ${algoliaRecords.size} records. Vectorize: ${vectorizeIds.size} vectors.`);
 
   const postIds = posts.map((p) => p.id);
   const vectorizeMeta = getFirstChunkMetadata(postIds);
@@ -220,8 +231,10 @@ async function main() {
     algoliaIdsByPost.set(postId, [...(algoliaIdsByPost.get(postId) || []), objectID]);
   }
 
-  for (const post of posts) {
-    const expectedAlgolia = toAlgoliaRecords(post);
+  const pageIds = new Set(pages.map((p) => p.id));
+  for (const post of [...posts, ...pages]) {
+    const isPage = pageIds.has(post.id);
+    const expectedAlgolia = toAlgoliaRecords(post, isPage ? { type: PAGE_TYPE } : {});
     const actualIds = algoliaIdsByPost.get(post.id);
     if (!actualIds) {
       drift.algoliaMissing.push(post.slug);
@@ -239,6 +252,7 @@ async function main() {
     ) {
       drift.algoliaWrong.push(post.slug);
     }
+    if (isPage) continue; // pages have no Vectorize chunks
 
     const expectedChunks = toVectorizeChunks(post);
     const expectedCount = expectedChunks.length;
@@ -256,7 +270,7 @@ async function main() {
 
   const ghostIdSet = new Set(postIds);
   for (const postId of algoliaIdsByPost.keys()) {
-    if (!ghostIdSet.has(postId)) drift.algoliaOrphans.push(postId);
+    if (!ghostIdSet.has(postId) && !pageIds.has(postId)) drift.algoliaOrphans.push(postId);
   }
   const vectorizePostIds = new Set([...vectorizeIds].map((id) => id.split("#")[0]));
   for (const postId of vectorizePostIds) {
@@ -299,10 +313,12 @@ async function main() {
     ...drift.vectorizeWrong.map((s) => s.split(" ")[0]),
   ]);
   const slugToId = new Map(posts.map((p) => [p.slug, p.id]));
+  const pageSlugToId = new Map(pages.map((p) => [p.slug, p.id]));
   for (const slug of toReingest) {
-    const id = slugToId.get(slug);
+    const isPage = pageSlugToId.has(slug);
+    const id = isPage ? pageSlugToId.get(slug) : slugToId.get(slug);
     try {
-      await fixIngest(id);
+      await fixIngest(id, isPage ? PAGE_TYPE : undefined);
       console.log(`  re-ingested ${slug}`);
     } catch (e) {
       console.error(`  FAILED re-ingest ${slug}: ${e.message}`);
