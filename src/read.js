@@ -238,13 +238,14 @@ function fuse(algoliaResults, vectorizeResults, topK, boost) {
 
 const AUTHOR_SUBJECT = "(?:rob hoeijmakers|hoeijmakers|(?:the )?author(?: rob hoeijmakers)?)";
 const AUTHOR_QUERY = new RegExp(
-  `^(?:rob hoeijmakers|(?:who is|about|tell me about|what do you know about|bio of|biography of) ${AUTHOR_SUBJECT}|${AUTHOR_SUBJECT} (?:bio|biography|profile))$`,
+  `^(?:(?:rob )?hoeijmakers(?: net)?|(?:who is|about|tell me about|what do you know about|bio of|biography of) ${AUTHOR_SUBJECT}|${AUTHOR_SUBJECT} (?:bio|biography|profile))$`,
 );
 
 export async function searchBlog(query, topK, env) {
   const normalizedQuery = query.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   // A question about the author is answered by the profile alone. Articles that
-  // merely contain the name say little about him.
+  // merely contain the name say little about him. A bare name search (the surname,
+  // the full name or the site name) is a brand search and gets the profile too.
   if (AUTHOR_QUERY.test(normalizedQuery)) return [{ ...AUTHOR_PROFILE, sources: ["author profile"] }];
 
   const candidates = topK * CANDIDATE_MULTIPLIER;

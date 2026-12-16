@@ -109,7 +109,7 @@ A 0.2 boost, simulated offline, found one more expected article in the top 3 and
 
 That set is a draft and favours recent articles, so read this as a small gain, not a validation.
 
-A recognised question about the author (`who is Rob Hoeijmakers`) now returns the author profile alone and searches neither index. The articles that used to follow it matched mostly because older excerpts contain the name. The website's own search is not affected by either change.
+A recognised question about the author (`who is Rob Hoeijmakers`) now returns the author profile alone and searches neither index. So does a bare name search (`Hoeijmakers`, `Rob Hoeijmakers`, `hoeijmakers.net`), which is a brand search rather than a topic. The articles that used to follow it matched mostly because older excerpts contain the name. The website's own search is not affected by either change.
 
 ## The empty response
 

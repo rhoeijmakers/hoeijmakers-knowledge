@@ -514,6 +514,12 @@ test("an author lookup returns only the profile, without searching the indexes",
     assert.equal(mockFetch.mock.callCount(), 0);
     assert.equal(events.filter((event) => event.blobs[0] === "article_result").length, 0);
 
+    // A bare name search is a brand search: the profile, not articles that mention the name.
+    for (const brand of ["Hoeijmakers", "hoeijmakers.net", "Rob Hoeijmakers"]) {
+      assert.match(await search(brand), /^Official author profile: About Rob Hoeijmakers/, brand);
+    }
+    assert.equal(mockFetch.mock.callCount(), 0);
+
     const topical = await search("Articles by Rob Hoeijmakers about AI");
     assert.doesNotMatch(topical, /Official author profile/);
     assert.match(topical, /Found 2 closest match\(es\)/);
