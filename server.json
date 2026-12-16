@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "net.hoeijmakers/knowledge",
+  "title": "Hoeijmakers Knowledge",
+  "description": "Read-only hybrid keyword and semantic search over Rob Hoeijmakers' articles on AI and strategy.",
+  "version": "2.5.0",
+  "websiteUrl": "https://search.hoeijmakers.net/docs",
+  "repository": {
+    "url": "https://github.com/rhoeijmakers/hoeijmakers-knowledge",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://search.hoeijmakers.net/mcp"
+    }
+  ]
+}

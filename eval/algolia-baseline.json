@@ -1,0 +1,609 @@
+{
+ "description": "Recorded Algolia-only responses (index `hoeijmakers`, 2026-12-12) for each eval query, using the production query shape: all words required, falling back to allOptional + English stop words, with getRankingInfo. `terms` is the word count of the response's parsedQuery; each hit is [slug, rankingInfo.words]. Replay with scripts/eval-retrieval.mjs; refresh with --source=live. This is the Algolia-only baseline: Vectorize was unavailable (Workers AI credits exhausted).",
+ "recordedAt": "2026-12-12",
+ "queries": {
+  "eu-ai-act": {
+   "terms": 5,
+   "hits": [
+    [
+     "eu-digital-omnibus-proposal",
+     5
+    ]
+   ]
+  },
+  "rubrics": {
+   "terms": 3,
+   "hits": [
+    [
+     "ai-evaluation-rubrics",
+     3
+    ]
+   ]
+  },
+  "neuromorphic": {
+   "terms": 4,
+   "hits": [
+    [
+     "neuromorphic-computing-learning-from-the-brain",
+     4
+    ]
+   ]
+  },
+  "passkeys": {
+   "terms": 3,
+   "hits": [
+    [
+     "passkeys-better-lock-borrowed-door-2",
+     3
+    ]
+   ]
+  },
+  "leonardo": {
+   "terms": 5,
+   "hits": [
+    [
+     "leonardo-da-vinci-and-the-business-of-war",
+     5
+    ]
+   ]
+  },
+  "esop": {
+   "terms": 5,
+   "hits": [
+    [
+     "esop",
+     5
+    ]
+   ]
+  },
+  "site-search": {
+   "terms": 6,
+   "hits": [
+    [
+     "back-in-the-search-arena-this-time-with-vectors",
+     5
+    ],
+    [
+     "website-search",
+     4
+    ],
+    [
+     "why-choose-wix-to-manage-your-valuable-content",
+     4
+    ],
+    [
+     "squarespace-the-experiences-after-a-year",
+     4
+    ],
+    [
+     "ghost-blog",
+     3
+    ]
+   ]
+  },
+  "bots": {
+   "terms": 4,
+   "hits": [
+    [
+     "when-bots-become-readers",
+     4
+    ],
+    [
+     "delegating-past-your-own-ceiling",
+     4
+    ]
+   ]
+  },
+  "chips": {
+   "terms": 7,
+   "hits": [
+    [
+     "europes-semiconductor-paradox",
+     7
+    ]
+   ]
+  },
+  "vendor-cutoff": {
+   "terms": 6,
+   "hits": [
+    [
+     "gdpr",
+     5
+    ],
+    [
+     "the-ai-continuity-problem",
+     4
+    ],
+    [
+     "ai-models-europe-free-vs-paid",
+     4
+    ],
+    [
+     "llms-txt",
+     4
+    ],
+    [
+     "building-european-technological-sovereignty",
+     4
+    ]
+   ]
+  },
+  "messenger": {
+   "terms": 3,
+   "hits": [
+    [
+     "apples-rcs-adoption-in-ios-18",
+     3
+    ],
+    [
+     "whatsapps-global-reach",
+     3
+    ],
+    [
+     "identity-and-addressability",
+     3
+    ],
+    [
+     "whatsapp-messenger-and-business-app-on-the-same-iphone-with-a-virtual-number",
+     3
+    ]
+   ]
+  },
+  "offline-phone": {
+   "terms": 5,
+   "hits": [
+    [
+     "running-gemma-4-on-your-iphone",
+     5
+    ],
+    [
+     "running-a-local-llm-on-your-iphone",
+     5
+    ]
+   ]
+  },
+  "teaching": {
+   "terms": 5,
+   "hits": [
+    [
+     "education-in-an-age-of-abundant-intelligence",
+     4
+    ],
+    [
+     "bildung-and-the-function-problem",
+     3
+    ],
+    [
+     "ai-evaluation-rubrics",
+     3
+    ],
+    [
+     "learning-before-the-quantum-computer-arrives",
+     3
+    ],
+    [
+     "the-missing-connections-in-europes-innovation-economy",
+     3
+    ]
+   ]
+  },
+  "company-knowledge": {
+   "terms": 6,
+   "hits": [
+    [
+     "the-missing-connections-in-europes-innovation-economy",
+     6
+    ]
+   ]
+  },
+  "lab-to-fab": {
+   "terms": 5,
+   "hits": [
+    [
+     "i-havent-changed-my-values-i-am-changing-my-mind",
+     5
+    ],
+    [
+     "research-and-development",
+     5
+    ],
+    [
+     "reskilling-the-mind-europes-next-transition",
+     5
+    ]
+   ]
+  },
+  "sovereignty": {
+   "terms": 1,
+   "hits": [
+    [
+     "sovereignty-without-soil",
+     1
+    ],
+    [
+     "building-european-technological-sovereignty",
+     1
+    ],
+    [
+     "sovereignty-paradox",
+     1
+    ],
+    [
+     "sovereignty-legal-control-independence-security",
+     1
+    ],
+    [
+     "apertus-messy-case-ai-sovereignty",
+     1
+    ]
+   ]
+  },
+  "security": {
+   "terms": 1,
+   "hits": [
+    [
+     "transitioning-to-passkeys",
+     1
+    ],
+    [
+     "facebook-protect",
+     1
+    ],
+    [
+     "digital-euro-cbdc",
+     1
+    ],
+    [
+     "when-macs-are-no-longer-safe-lessons-from-a-trojan-incident",
+     1
+    ],
+    [
+     "edi-digital-identities",
+     1
+    ]
+   ]
+  },
+  "ai": {
+   "terms": 1,
+   "hits": [
+    [
+     "ai-literacy-from-definition-to-practice",
+     1
+    ],
+    [
+     "ais-impact-on-work-people-and-labour-law",
+     1
+    ],
+    [
+     "ai-fine-tuning-for-non-engineers",
+     1
+    ],
+    [
+     "ai-infused-workflow-blogging",
+     1
+    ],
+    [
+     "ai-evaluation-rubrics",
+     1
+    ]
+   ]
+  },
+  "japanese-quantum": {
+   "terms": 3,
+   "hits": [
+    [
+     "quantum-computing-is-more-than-qubits",
+     2
+    ],
+    [
+     "you-can-already-use-a-quantum-computer",
+     2
+    ],
+    [
+     "innovation-needs-hands-as-well-as-heads",
+     2
+    ],
+    [
+     "learning-before-the-quantum-computer-arrives",
+     2
+    ],
+    [
+     "just-eight-european-quantum-computers",
+     2
+    ]
+   ]
+  },
+  "submarine": {
+   "terms": 4,
+   "hits": [
+    [
+     "colour-systems-and-the-moment-it-clicked",
+     1
+    ],
+    [
+     "gpx-kml-ai-maps",
+     1
+    ],
+    [
+     "get-found-in-google-discover",
+     1
+    ],
+    [
+     "building-european-technological-sovereignty",
+     1
+    ],
+    [
+     "leads-generating-landing-page",
+     1
+    ]
+   ]
+  },
+  "sourdough": {
+   "terms": 4,
+   "hits": [
+    [
+     "webp-versus-jpg",
+     1
+    ],
+    [
+     "four-ways-to-build-and-maintain-website",
+     1
+    ],
+    [
+     "web-push-vs-email-newsletters",
+     1
+    ],
+    [
+     "fable-is-back-brilliant-and-expensive",
+     1
+    ],
+    [
+     "tools-for-creating-landing-pages-and-lead-magnets",
+     1
+    ]
+   ]
+  },
+  "bicycle": {
+   "terms": 3,
+   "hits": [
+    [
+     "platecms-content-ready-for-intelligence",
+     1
+    ],
+    [
+     "playing-with-ai-system-dall-e",
+     1
+    ],
+    [
+     "europe-can-invent-but-can-it-buy-what-it-invents",
+     1
+    ]
+   ]
+  },
+  "premier-league": {
+   "terms": 5,
+   "hits": [
+    [
+     "deep-tech-ai-open-source-licenses",
+     1
+    ],
+    [
+     "stripping-the-medium",
+     1
+    ],
+    [
+     "digital-diary-and-calendars",
+     1
+    ],
+    [
+     "the-layer-ai-is-moving-into-now",
+     1
+    ],
+    [
+     "running-gemma-4-on-your-iphone",
+     1
+    ]
+   ]
+  },
+  "vitamin-d": {
+   "terms": 3,
+   "hits": [
+    [
+     "dan-wang-breakneck",
+     1
+    ],
+    [
+     "building-european-technological-sovereignty",
+     1
+    ],
+    [
+     "google-one-vs-google-workspace-for-gemini",
+     1
+    ],
+    [
+     "ais-impact-on-work-people-and-labour-law",
+     1
+    ],
+    [
+     "ai-image-technology-landscape",
+     1
+    ]
+   ]
+  },
+  "puppy": {
+   "terms": 4,
+   "hits": [
+    [
+     "bearer-when-possession-is-the-point",
+     1
+    ],
+    [
+     "should-i-opt-out-of-metas-ai-training",
+     1
+    ],
+    [
+     "your-bio-site",
+     1
+    ],
+    [
+     "cpu-gpu-tpu-npu-explained",
+     1
+    ],
+    [
+     "wero-europes-new-payment-brand",
+     1
+    ]
+   ]
+  },
+  "mongolia": {
+   "terms": 2,
+   "hits": [
+    [
+     "venture-capital-deeptech-investing",
+     1
+    ],
+    [
+     "the-missing-connections-in-europes-innovation-economy",
+     1
+    ],
+    [
+     "from-lab-to-fab-needs-more-than-a-fund",
+     1
+    ],
+    [
+     "oracles-surprise-role-in-the-ai-economy",
+     1
+    ],
+    [
+     "the-power-law-by-sebastian-mallaby",
+     1
+    ]
+   ]
+  },
+  "kubernetes": {
+   "terms": 4,
+   "hits": [
+    [
+     "llama-32-on-a-mac",
+     1
+    ],
+    [
+     "google-gemini-video-ai",
+     1
+    ],
+    [
+     "lidl-stackit-european-cloud",
+     1
+    ],
+    [
+     "customer-relationship-management-crm",
+     1
+    ],
+    [
+     "cybernetics",
+     1
+    ]
+   ]
+  },
+  "aqueduct": {
+   "terms": 4,
+   "hits": [
+    [
+     "how-chatbots-understand-human-language",
+     2
+    ],
+    [
+     "review-how-to-write-copy-that-sells-by-ray-edwards",
+     1
+    ],
+    [
+     "a-comparative-analysis-of-top-language-models",
+     1
+    ],
+    [
+     "where-deeptech-really-happens",
+     1
+    ],
+    [
+     "four-ways-to-build-and-maintain-website",
+     1
+    ]
+   ]
+  },
+  "medieval-navigation": {
+   "terms": 4,
+   "hits": [
+    [
+     "sovereignty-without-soil",
+     2
+    ],
+    [
+     "how-chatbots-understand-human-language",
+     2
+    ],
+    [
+     "edi-digital-identities",
+     1
+    ],
+    [
+     "building-european-technological-sovereignty",
+     1
+    ],
+    [
+     "one-european-company-eu-inc",
+     1
+    ]
+   ]
+  },
+  "crypto-brazil": {
+   "terms": 4,
+   "hits": [
+    [
+     "esop",
+     2
+    ],
+    [
+     "rules-and-guesses",
+     1
+    ],
+    [
+     "google-workspace-flows-agentspace",
+     1
+    ],
+    [
+     "playing-the-eu-game",
+     1
+    ],
+    [
+     "gdpr-and-lead-magnets",
+     1
+    ]
+   ]
+  },
+  "world-cup": {
+   "terms": 4,
+   "hits": [
+    [
+     "venture-capital-deeptech-investing",
+     2
+    ],
+    [
+     "invention-of-blue-led",
+     2
+    ],
+    [
+     "when-machines-learn-to-act-in-the-world",
+     2
+    ],
+    [
+     "from-text-to-video-and-back-again",
+     2
+    ],
+    [
+     "an-explanation-and-demo-of-app-clips",
+     2
+    ]
+   ]
+  }
+ }
+}

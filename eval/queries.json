@@ -1,0 +1,267 @@
+{
+  "description": "Retrieval relevance eval set. expect=results: something relevant should come back. expect=none: the collection has nothing relevant and the response should say so. expect=either: partly in domain; both outcomes are acceptable. `relevant` lists slugs that count as a correct answer (recall); empty means any non-empty result is acceptable.",
+  "categories": {
+    "relevant": "direct keyword questions",
+    "paraphrase": "same concept, little word overlap",
+    "ambiguous": "single broad terms or partly covered topics",
+    "out_of_domain": "nothing in common with the collection",
+    "near_domain_out": "out of scope but sharing generic words such as 'europe', 'tax' or 'techniques' with real articles"
+  },
+  "queries": [
+    {
+      "id": "eu-ai-act",
+      "category": "relevant",
+      "query": "EU AI Act timeline Omnibus",
+      "expect": "results",
+      "relevant": [
+        "eu-ai-act-changed-while-arriving",
+        "eu-digital-omnibus-proposal"
+      ]
+    },
+    {
+      "id": "rubrics",
+      "category": "relevant",
+      "query": "rubrics for evaluating AI",
+      "expect": "results",
+      "relevant": [
+        "ai-evaluation-rubrics"
+      ]
+    },
+    {
+      "id": "neuromorphic",
+      "category": "relevant",
+      "query": "neuromorphic computing brain energy",
+      "expect": "results",
+      "relevant": [
+        "neuromorphic-computing-learning-from-the-brain"
+      ]
+    },
+    {
+      "id": "passkeys",
+      "category": "relevant",
+      "query": "passkeys and session cookies",
+      "expect": "results",
+      "relevant": [
+        "passkeys-better-lock-borrowed-door-2",
+        "session-cookie-authentication-security"
+      ]
+    },
+    {
+      "id": "leonardo",
+      "category": "relevant",
+      "query": "Leonardo da Vinci military technology",
+      "expect": "results",
+      "relevant": [
+        "leonardo-da-vinci-and-the-business-of-war"
+      ]
+    },
+    {
+      "id": "esop",
+      "category": "relevant",
+      "query": "employee stock options taxation in the Netherlands",
+      "expect": "results",
+      "relevant": [
+        "esop"
+      ]
+    },
+    {
+      "id": "site-search",
+      "category": "relevant",
+      "query": "how did Rob build the site search with Algolia and vectors",
+      "expect": "results",
+      "relevant": [
+        "back-in-the-search-arena-this-time-with-vectors"
+      ]
+    },
+    {
+      "id": "bots",
+      "category": "relevant",
+      "query": "bots and crawlers visiting my blog",
+      "expect": "results",
+      "relevant": [
+        "when-bots-become-readers",
+        "my-visitors-are-not-all-human-that-is-fine",
+        "guests-that-should-behave",
+        "the-detective-and-the-swarm"
+      ]
+    },
+    {
+      "id": "chips",
+      "category": "paraphrase",
+      "query": "why can't Europe manufacture the chips it has the best equipment for",
+      "expect": "results",
+      "relevant": [
+        "europes-semiconductor-paradox"
+      ]
+    },
+    {
+      "id": "vendor-cutoff",
+      "category": "paraphrase",
+      "query": "what happens to my business if the AI vendor cuts me off",
+      "expect": "results",
+      "relevant": [
+        "the-ai-continuity-problem"
+      ]
+    },
+    {
+      "id": "messenger",
+      "category": "paraphrase",
+      "query": "a messenger that does not need an account",
+      "expect": "results",
+      "relevant": [
+        "simplex-the-messenger-without-accounts"
+      ]
+    },
+    {
+      "id": "offline-phone",
+      "category": "paraphrase",
+      "query": "can I run a language model offline on my phone",
+      "expect": "results",
+      "relevant": [
+        "running-gemma-4-on-your-iphone",
+        "running-a-local-llm-on-your-iphone"
+      ]
+    },
+    {
+      "id": "teaching",
+      "category": "paraphrase",
+      "query": "teaching students when intelligence becomes abundant",
+      "expect": "results",
+      "relevant": [
+        "education-in-an-age-of-abundant-intelligence"
+      ]
+    },
+    {
+      "id": "company-knowledge",
+      "category": "paraphrase",
+      "query": "keeping a company's knowledge outside the AI model",
+      "expect": "results",
+      "relevant": [
+        "the-company-does-not-live-in-the-llm",
+        "knowledge-is-becoming-infrastructure"
+      ]
+    },
+    {
+      "id": "lab-to-fab",
+      "category": "paraphrase",
+      "query": "why does moving research into production fail in Europe",
+      "expect": "results",
+      "relevant": [
+        "from-lab-to-fab-needs-more-than-a-fund",
+        "europe-can-invent-but-can-it-buy-what-it-invents"
+      ]
+    },
+    {
+      "id": "sovereignty",
+      "category": "ambiguous",
+      "query": "sovereignty",
+      "expect": "results",
+      "relevant": []
+    },
+    {
+      "id": "security",
+      "category": "ambiguous",
+      "query": "security",
+      "expect": "results",
+      "relevant": []
+    },
+    {
+      "id": "ai",
+      "category": "ambiguous",
+      "query": "AI",
+      "expect": "results",
+      "relevant": []
+    },
+    {
+      "id": "japanese-quantum",
+      "category": "ambiguous",
+      "query": "Japanese quantum computing",
+      "expect": "either",
+      "relevant": []
+    },
+    {
+      "id": "submarine",
+      "category": "out_of_domain",
+      "query": "medieval Japanese submarine navigation",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "sourdough",
+      "category": "out_of_domain",
+      "query": "best sourdough bread recipe",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "bicycle",
+      "category": "out_of_domain",
+      "query": "how to repair a bicycle derailleur",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "premier-league",
+      "category": "out_of_domain",
+      "query": "Premier League standings last weekend",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "vitamin-d",
+      "category": "out_of_domain",
+      "query": "symptoms of vitamin D deficiency",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "puppy",
+      "category": "out_of_domain",
+      "query": "how to train a golden retriever puppy",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "mongolia",
+      "category": "out_of_domain",
+      "query": "what is the capital of Mongolia",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "kubernetes",
+      "category": "out_of_domain",
+      "query": "kubernetes pod autoscaling tutorial",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "aqueduct",
+      "category": "near_domain_out",
+      "query": "Roman aqueduct construction techniques",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "medieval-navigation",
+      "category": "near_domain_out",
+      "query": "medieval European navigation techniques",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "crypto-brazil",
+      "category": "near_domain_out",
+      "query": "tax rules for cryptocurrency in Brazil",
+      "expect": "none",
+      "relevant": []
+    },
+    {
+      "id": "world-cup",
+      "category": "near_domain_out",
+      "query": "who won the 2018 World Cup final",
+      "expect": "none",
+      "relevant": []
+    }
+  ]
+}

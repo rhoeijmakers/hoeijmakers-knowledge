@@ -1,0 +1,62 @@
+name = "hoeijmakers-search"
+main = "src/entry.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = []
+
+# Custom domain — proxied. hoeijmakers.net itself stays unproxied/direct to
+# Ghost; this hostname is unrelated to that and only routes to this Worker.
+routes = [
+  { pattern = "search.hoeijmakers.net", custom_domain = true }
+]
+
+# Workers Logs: keeps every invocation (status, method, path, duration and
+# console output) queryable in the Cloudflare dashboard for a few days.
+# Complements the MCP_USAGE dataset, which records *what* happened but not
+# the HTTP status or error response behind an "error" outcome.
+# Note: GET /search?q=... puts the query in the URL, so search terms on that
+# route appear in these logs too (already stated in the /docs privacy note).
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# Exposes the version actually serving this request to MCP metadata.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Usage events (write only), laid out as in docs/USAGE-EVENTS.md.
+[[analytics_engine_datasets]]
+binding = "MCP_USAGE"
+dataset = "hoeijmakers_mcp_usage"
+
+# Workers AI — for generating embeddings
+[ai]
+binding = "AI"
+
+# Vectorize index — the vector database
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "hoeijmakers-content"
+
+# KV — holds a single "last_success" key: the timestamp of the last
+# successful Ghost-webhook-triggered index write. Not a per-post manifest;
+# see write.js recordSuccess() for what updates it.
+[[kv_namespaces]]
+binding = "STATUS_KV"
+id = "05d97d1ff5a546eab0e314629ea8f941"
+
+# Ghost Content API key — read-only, meant to be public (Ghost's own design;
+# same key used client-side). Not a secret.
+[vars]
+GHOST_API_KEY = "836c792701be39a7430eaed72d"
+ALGOLIA_INDEX = "hoeijmakers"
+
+# Secrets — set via: npx wrangler secret put <NAME>
+#   INGEST_SECRET        — shared by /ingest and /delete
+#   GHOST_WEBHOOK_SECRET  — verifies POST /webhooks/ghost (Ghost's HMAC secret)
+#   ALGOLIA_APP_ID
+#   ALGOLIA_SEARCH_KEY    — search-only key, used by GET /search and /mcp
+#   ALGOLIA_WRITE_KEY     — admin key, used by the write path
+#   INDEXNOW_KEY          — IndexNow verification key, served at
+#                           GET /indexNow/<key>.txt
+#   WEBHOOK_PATH_SECRET   — makes POST /indexNow/webhook/<secret> unguessable
+# (Don't put actual values here.)

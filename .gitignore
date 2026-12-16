@@ -1,0 +1,9 @@
+.DS_Store
+.wrangler/
+node_modules/
+.env*
+key.pem
+.dev.vars*
+.npmrc
+*.pem
+*.key
