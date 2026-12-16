@@ -706,3 +706,18 @@ test("tool calls, article rows and protocol rows use separate sampling indexes",
     fetchMock.mock.restore();
   }
 });
+
+test("the MCP search skips indexed pages, which are meant for the website search box", async () => {
+  const mockFetch = mock.method(globalThis, "fetch", async () => Response.json({
+    hits: [
+      { objectID: "page-about", postId: "page-about", type: "page", title: "About", url: "https://hoeijmakers.net/about/" },
+      { objectID: "post-1", postId: "post-1", title: "An article", url: "https://hoeijmakers.net/an-article/" },
+    ],
+  }));
+  try {
+    const results = await searchBlog("strategy", 5, { ALGOLIA_APP_ID: "a", ALGOLIA_SEARCH_KEY: "k" });
+    assert.deepEqual(results.map((r) => r.url), ["https://hoeijmakers.net/an-article/"]);
+  } finally {
+    mockFetch.mock.restore();
+  }
+});

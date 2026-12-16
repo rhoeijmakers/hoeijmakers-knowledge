@@ -26,7 +26,9 @@ GitHub Actions (`.github/workflows/deploy.yml`) runs `npm test` and a Wrangler d
 
 ## Full refresh of the search indexes
 
-Publication webhooks keep single articles up to date. They do not rebuild existing records when the indexing code changes, so run a full refresh after a change to record text, chunking or the embedding model (mainly `lib/schema.js`) is deployed. A new embedding model with a different vector size also needs a new Vectorize index.
+Publication webhooks keep single articles up to date. They do not rebuild existing records when the indexing code changes, so run a full refresh after a change to record text, chunking or the embedding model (mainly `lib/schema.js`) is deployed.
+
+The About page (`INDEXED_PAGE_SLUGS` in `lib/schema.js`) is also indexed, in Algolia only and marked `type: "page"`, so the website search box and Algolia Query Rules can return it for a name search. The MCP search skips it; agents get the profile from `about_author`. To keep it in sync, register the Ghost webhooks `page.published`, `page.published.edited`, `page.unpublished` and `page.deleted` to the same URL as the post webhooks. `scripts/ingest.mjs` includes it in a full run, or alone with `--slug=about`, and `scripts/reconcile.mjs` expects it in Algolia rather than reporting it as an orphan. A new embedding model with a different vector size also needs a new Vectorize index.
 
 Run these from the repository root, in one terminal session, with Wrangler logged in to the right Cloudflare account. Cloudflare cannot show an existing secret again, so the first two commands set a new `INGEST_SECRET` on the live Worker. If you still have the current value, assign it to `INGEST_SECRET` and skip the second command.
 

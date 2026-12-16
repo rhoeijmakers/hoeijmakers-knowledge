@@ -7,11 +7,13 @@
 //
 //   POST /webhooks/ghost
 //     Ghost's push webhook — register it for post.published, post.published.edited,
-//     post.unpublished and post.deleted, all pointing at this same URL.
+//     post.unpublished and post.deleted, all pointing at this same URL. Register the
+//     same four page.* events too, for the pages in INDEXED_PAGE_SLUGS.
 //     HMAC-verified. Fire-and-forget (202 immediately, indexes in the
 //     background) because Ghost expects a fast ack.
 //
-//   POST /ingest        { id }   — X-Ingest-Secret protected. Used by scripts/ingest.
+//   POST /ingest        { id, type? } — X-Ingest-Secret protected. Used by scripts/ingest.
+//     `type: "page"` indexes a Ghost page (see INDEXED_PAGE_SLUGS in lib/schema.js).
 //   POST /delete        { id }   — X-Ingest-Secret protected. Used by scripts/reconcile.
 //     Both synchronous (caller waits for the real result) since they need to
 //     know whether it actually worked to be resumable/trustworthy.
@@ -43,25 +45,30 @@ import {
   vectorizeChunkId,
   allVectorizeIds,
   staleVectorizeIds,
+  isIndexedPage,
+  PAGE_TYPE,
 } from "../lib/schema.js";
 
 const DEFAULT_ALGOLIA_INDEX = "hoeijmakers";
 const GHOST_API_BASE = "https://hoeijmakers.net/ghost/api/content/posts/";
+const GHOST_PAGES_BASE = "https://hoeijmakers.net/ghost/api/content/pages/";
 const GHOST_FIELDS = "id,slug,title,excerpt,html,published_at,updated_at,url";
 
 // Reads intent from the signed payload itself — see the module comment for why.
-function resolveWebhookAction(payload) {
-  const current = payload?.post?.current;
-  const previous = payload?.post?.previous || {};
+// Page events (page.published, ...) have the same shape under `page`.
+export function resolveWebhookAction(payload) {
+  const kind = payload?.page ? "page" : "post";
+  const current = payload?.[kind]?.current;
+  const previous = payload?.[kind]?.previous || {};
 
   const hasCurrent = current && Object.keys(current).length > 0;
   if (!hasCurrent) {
-    return previous.id ? { action: "remove", id: previous.id } : null;
+    return previous.id ? { action: "remove", id: previous.id, kind } : null;
   }
   if (current.status !== "published") {
-    return current.id ? { action: "remove", id: current.id } : null;
+    return current.id ? { action: "remove", id: current.id, kind } : null;
   }
-  return current.id ? { action: "upsert", id: current.id } : null;
+  return current.id ? { action: "upsert", id: current.id, kind } : null;
 }
 
 // -------------------------
@@ -108,13 +115,14 @@ export async function verifyGhostWebhook(rawBody, signatureHeader, secret) {
 // -------------------------
 // Ghost Content API
 // -------------------------
-async function fetchPostById(id, apiKey) {
-  const url = `${GHOST_API_BASE}${id}/?key=${apiKey}&include=tags&fields=${GHOST_FIELDS}`;
+async function fetchPostById(id, apiKey, kind = "post") {
+  const base = kind === "page" ? GHOST_PAGES_BASE : GHOST_API_BASE;
+  const url = `${base}${id}/?key=${apiKey}&include=tags&fields=${GHOST_FIELDS}`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Ghost API error fetching ${id}: ${res.status}`);
+  if (!res.ok) throw new Error(`Ghost API error fetching ${kind} ${id}: ${res.status}`);
   const data = await res.json();
-  const post = data.posts?.[0];
-  if (!post) throw new Error(`Ghost API returned no post for id ${id}`);
+  const post = (kind === "page" ? data.pages : data.posts)?.[0];
+  if (!post) throw new Error(`Ghost API returned no ${kind} for id ${id}`);
   return post;
 }
 
@@ -228,6 +236,22 @@ async function upsertPost(post, env) {
   return { objectID: post.id, records: algoliaRecords.length, chunks: chunks.length };
 }
 
+// A page is indexed in Algolia only, and only if its slug is in INDEXED_PAGE_SLUGS. Any other page
+// is removed, which is a no-op unless it was indexed before (say, under its old slug).
+async function upsertPage(page, env) {
+  if (!isIndexedPage(page)) {
+    await removePost(page.id, env);
+    return { objectID: page.id, records: 0, chunks: 0, skipped: true };
+  }
+  const records = toAlgoliaRecords(page, { type: PAGE_TYPE });
+  await algoliaUpsert(page.id, records, env);
+  return { objectID: page.id, records: records.length, chunks: 0 };
+}
+
+async function upsertItem(item, kind, env) {
+  return kind === "page" ? upsertPage(item, env) : upsertPost(item, env);
+}
+
 async function removePost(postId, env) {
   const existingTotal = await readExistingTotalChunks(postId, env);
   const tasks = [algoliaDelete(postId, env)];
@@ -313,7 +337,7 @@ export async function handleWebhook(request, env, ctx) {
     console.warn("[write] rejected webhook: could not resolve an action/id from payload");
     return json({ error: "Unrecognized payload shape" }, 400);
   }
-  const { action, id: postId } = resolved;
+  const { action, id: postId, kind } = resolved;
 
   console.log(`[write] accepted ${action} ${postId}`);
   ctx.waitUntil(
@@ -322,10 +346,10 @@ export async function handleWebhook(request, env, ctx) {
         if (action === "remove") {
           await removePost(postId, env);
         } else {
-          const post = await fetchPostById(postId, env.GHOST_API_KEY);
-          await upsertPost(post, env);
+          const item = await fetchPostById(postId, env.GHOST_API_KEY, kind);
+          await upsertItem(item, kind, env);
         }
-        console.log(`[write] indexed ${action} ${postId}`);
+        console.log(`[write] indexed ${action} ${kind} ${postId}`);
         await recordSuccess(env);
       } catch (e) {
         await reportFailure(env, { action, id: postId, error: e.message });
@@ -361,9 +385,10 @@ export async function handleIngest(request, env) {
     return json({ error: "Provide { id }" }, 400);
   }
 
+  const kind = body.type === "page" ? "page" : "post";
   try {
-    const post = await fetchPostById(body.id, env.GHOST_API_KEY);
-    const result = await upsertPost(post, env);
+    const item = await fetchPostById(body.id, env.GHOST_API_KEY, kind);
+    const result = await upsertItem(item, kind, env);
     return json({ ok: true, ...result });
   } catch (e) {
     return json({ error: e.message }, 500);

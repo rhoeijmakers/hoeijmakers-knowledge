@@ -24,7 +24,7 @@
 // second code path, but what this one code path already does when the
 // Algolia secrets aren't set.
 
-import { EMBEDDING_MODEL, QUERY_PREFIX, VECTORIZE_MAX_TOP_K } from "../lib/schema.js";
+import { EMBEDDING_MODEL, PAGE_TYPE, QUERY_PREFIX, VECTORIZE_MAX_TOP_K } from "../lib/schema.js";
 import { aboutAuthor, AUTHOR_PROFILE } from "./author.js";
 import { ARTICLE_RETRIEVAL_GUIDANCE } from "./article-retrieval.js";
 import { aboutCollection, browseArticles, fetchArticle, listTags } from "./discovery.js";
@@ -113,7 +113,7 @@ async function queryAlgolia(query, hitsPerPage, env, { partial = false } = {}) {
           query,
           hitsPerPage,
           distinct: true,
-          attributesToRetrieve: ["postId", "title", "url", "slug", "tags", "publishedAt", "excerpt"],
+          attributesToRetrieve: ["postId", "type", "title", "url", "slug", "tags", "publishedAt", "excerpt"],
           attributesToSnippet: ["content:40"],
           // Without the stop word filter, "the" or "a" alone would be a match.
           ...(partial && {
@@ -133,6 +133,8 @@ async function queryAlgolia(query, hitsPerPage, env, { partial = false } = {}) {
     const termCount = queryTermCount(data.parsedQuery);
     const minCoverage = partial ? minKeywordCoverage(env) : 0;
     for (const hit of data.hits || []) {
+      // Indexed pages are for the website search box; agents get the author profile instead.
+      if (hit.type === PAGE_TYPE) continue;
       if (!passesCoverage(keywordCoverage(hit._rankingInfo, termCount), minCoverage)) continue;
       const postId = hit.postId || hit.objectID;
       if (!hitsByPost.has(postId)) hitsByPost.set(postId, hit);

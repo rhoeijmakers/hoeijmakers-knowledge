@@ -9,11 +9,15 @@
 // Usage:
 //   WORKER_URL=https://hoeijmakers-search-scratch.rob-hoeijmakers.workers.dev \
 //   INGEST_SECRET=<value> \
-//   node scripts/ingest.mjs [--slug=<post-slug>]
+//   node scripts/ingest.mjs [--slug=<post-or-page-slug>]
+//
+// A full run also indexes the Ghost pages in INDEXED_PAGE_SLUGS (lib/schema.js).
 //
 // WORKER_URL has no default on purpose — there are now two live targets
 // (production and scratch) and picking one implicitly is how you ingest
 // into the wrong place without noticing.
+
+import { INDEXED_PAGE_SLUGS } from "../lib/schema.js";
 
 const GHOST_URL = "https://hoeijmakers.net";
 const GHOST_KEY = process.env.GHOST_API_KEY || "836c792701be39a7430eaed72d";
@@ -54,6 +58,14 @@ async function fetchPostBySlug(slug) {
   return data.posts;
 }
 
+// The pages in INDEXED_PAGE_SLUGS that are published, marked so /ingest treats them as pages.
+async function fetchIndexedPages(slugs = INDEXED_PAGE_SLUGS) {
+  const url = `${GHOST_URL}/ghost/api/content/pages/?key=${GHOST_KEY}&filter=slug:[${slugs.join(",")}]&limit=all`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Ghost API error: ${res.status}`);
+  return (await res.json()).pages.map((page) => ({ ...page, type: "page" }));
+}
+
 async function ingestOne(post) {
   const res = await fetch(`${WORKER_URL}/ingest`, {
     method: "POST",
@@ -61,7 +73,7 @@ async function ingestOne(post) {
       "Content-Type": "application/json",
       "X-Ingest-Secret": INGEST_SECRET,
     },
-    body: JSON.stringify({ id: post.id }),
+    body: JSON.stringify(post.type === "page" ? { id: post.id, type: "page" } : { id: post.id }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -73,7 +85,9 @@ async function ingestOne(post) {
 async function main() {
   const slugArg = process.argv.find((a) => a.startsWith("--slug="))?.split("=")[1];
 
-  const posts = slugArg ? await fetchPostBySlug(slugArg) : await fetchAllPosts();
+  const posts = slugArg
+    ? INDEXED_PAGE_SLUGS.includes(slugArg) ? await fetchIndexedPages([slugArg]) : await fetchPostBySlug(slugArg)
+    : [...(await fetchAllPosts()), ...(await fetchIndexedPages())];
   console.log(`Found ${posts.length} post(s) in Ghost. Target: ${WORKER_URL}`);
 
   let done = 0;

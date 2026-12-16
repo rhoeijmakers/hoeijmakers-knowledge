@@ -49,3 +49,61 @@ test("removing a post deletes all its Algolia records", async () => {
     ["deleteObject", "post-1#1"],
   ]);
 });
+
+// Ingests a Ghost page and returns the Algolia batch, the Ghost URL and the Vectorize upserts.
+async function ingestPage(page) {
+  let requests = [];
+  let ghostUrl;
+  const upserts = [];
+  const pageEnv = { ...env, VECTORIZE: { ...env.VECTORIZE, upsert: async (v) => upserts.push(v) } };
+  const fetchMock = mock.method(globalThis, "fetch", async (input, init) => {
+    const url = String(input);
+    if (url.includes("/ghost/api/")) {
+      ghostUrl = url;
+      return Response.json({ pages: [page] });
+    }
+    if (url.endsWith("/batch")) {
+      requests = JSON.parse(init.body).requests;
+      return Response.json({});
+    }
+    return new Response("", { status: 404 });
+  });
+  try {
+    const request = new Request("https://example.test", {
+      method: "POST",
+      headers: { "X-Ingest-Secret": "s" },
+      body: JSON.stringify({ id: page.id, type: "page" }),
+    });
+    const response = await handleIngest(request, pageEnv);
+    assert.equal(response.status, 200);
+    return { requests, ghostUrl, upserts, body: await response.json() };
+  } finally {
+    fetchMock.mock.restore();
+  }
+}
+
+test("the About page is indexed in Algolia only, marked as a page", async () => {
+  const { requests, ghostUrl, upserts, body } = await ingestPage({
+    id: "page-about", slug: "about", title: "About", url: "https://hoeijmakers.net/about/", html: "<p>Rob Hoeijmakers.</p>",
+  });
+  assert.match(ghostUrl, /\/ghost\/api\/content\/pages\/page-about\//);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].action, "updateObject");
+  assert.equal(requests[0].body.objectID, "page-about");
+  assert.equal(requests[0].body.type, "page");
+  assert.equal(upserts.length, 0, "pages never go to Vectorize");
+  assert.equal(body.chunks, 0);
+});
+
+test("a page that is not on the list is not indexed", async () => {
+  const { requests, body } = await ingestPage({ id: "page-x", slug: "colofon-disclaimer", title: "Colofon", html: "<p>x</p>" });
+  assert.equal(body.skipped, true);
+  assert.ok(requests.every((r) => r.action === "deleteObject"));
+});
+
+test("page webhooks resolve like post webhooks, with their kind", async () => {
+  const { resolveWebhookAction } = await import("../src/write.js");
+  assert.deepEqual(resolveWebhookAction({ page: { current: { id: "p1", status: "published" }, previous: {} } }), { action: "upsert", id: "p1", kind: "page" });
+  assert.deepEqual(resolveWebhookAction({ page: { current: {}, previous: { id: "p1" } } }), { action: "remove", id: "p1", kind: "page" });
+  assert.deepEqual(resolveWebhookAction({ post: { current: { id: "a1", status: "draft" }, previous: {} } }), { action: "remove", id: "a1", kind: "post" });
+});

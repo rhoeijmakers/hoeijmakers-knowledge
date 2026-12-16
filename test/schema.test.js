@@ -66,3 +66,10 @@ test("each chunk is embedded with the title and public tags, but stored without 
     assert.ok(chunk.text.split("\n")[1].split(" ").length <= 300);
   }
 });
+
+test("post records carry no type; page records are marked as pages", async () => {
+  const { toAlgoliaRecords, PAGE_TYPE } = await import("../lib/schema.js");
+  const item = { id: "x", slug: "x", title: "X", url: "https://hoeijmakers.net/x/", html: "<p>x</p>" };
+  assert.equal("type" in toAlgoliaRecords(item)[0], false);
+  assert.equal(toAlgoliaRecords(item, { type: PAGE_TYPE })[0].type, "page");
+});
