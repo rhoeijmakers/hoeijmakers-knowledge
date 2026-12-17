@@ -519,6 +519,11 @@ ${AUTHOR_PROFILE.snippet}`;
   ].filter((line) => line !== null).join("\n");
 }
 
+// Answer to a search without a usable query. It stays an error (search results that match nothing
+// would mislead), but points the agent to the right call so it can retry.
+export const MISSING_QUERY_HINT = 'Provide a query of at least 3 characters, for example "European AI strategy". '
+  + "To list articles without a query, use browse_articles (newest first, optionally filtered by date or by a tag from list_tags).";
+
 async function searchToolResult(args, env, request) {
   const started = Date.now();
   const query = typeof args?.query === "string" ? args.query.trim() : "";
@@ -526,7 +531,7 @@ async function searchToolResult(args, env, request) {
     const detail = query ? "query shorter than 3 characters" : "missing query";
     recordToolCall(env, "search_blog", "error", 0, Date.now() - started, request, "", query, detail);
     return {
-      content: [{ type: "text", text: "Provide a query with at least 3 characters." }],
+      content: [{ type: "text", text: MISSING_QUERY_HINT }],
       isError: true,
     };
   }

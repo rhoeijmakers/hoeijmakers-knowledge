@@ -724,3 +724,20 @@ test("the MCP search skips indexed pages, which are meant for the website search
     mockFetch.mock.restore();
   }
 });
+
+test("search_blog without a usable query stays an error but points to browse_articles", async () => {
+  const fetchMock = mock.method(globalThis, "fetch", async () => { throw new Error("Unexpected fetch"); });
+  try {
+    for (const args of [{}, { query: "" }, { query: "ai" }]) {
+      const response = await call({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_blog", arguments: args } }, {}, {});
+      const { result } = await response.json();
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, /at least 3 characters/);
+      assert.match(result.content[0].text, /browse_articles/);
+      assert.match(result.content[0].text, /list_tags/);
+    }
+    assert.equal(fetchMock.mock.calls.length, 0, "no search runs without a query");
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
