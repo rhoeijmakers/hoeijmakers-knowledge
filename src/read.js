@@ -356,7 +356,7 @@ const FETCH_ARTICLE_TOOL_DEFINITION = {
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   inputSchema: {
     type: "object",
-    properties: { slug: { type: "string", description: "The article slug from its canonical URL or a browse result" } },
+    properties: { slug: { type: "string", description: "The article slug from its canonical URL or a browse result. The full hoeijmakers.net article URL is accepted too." } },
     required: ["slug"],
     additionalProperties: false,
   },
@@ -583,7 +583,9 @@ async function discoveryToolResult(name, args, env, request) {
     if (name === "browse_articles") recordArticleResults(env, request, name, details.articles);
     return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], structuredContent: details };
   } catch (error) {
-    recordToolCall(env, name, "error", 0, Date.now() - started, request);
+    // The reason goes into the detail field. These messages are fixed texts from this code, never
+    // the caller's input, so they are safe to record.
+    recordToolCall(env, name, "error", 0, Date.now() - started, request, "", "", error.message);
     return { content: [{ type: "text", text: `${name} error: ${error.message}` }], isError: true };
   }
 }
