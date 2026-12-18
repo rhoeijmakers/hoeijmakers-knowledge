@@ -741,3 +741,39 @@ test("search_blog without a usable query stays an error but points to browse_art
     fetchMock.mock.restore();
   }
 });
+
+test("fetch_article accepts the canonical URL, the .md URL or a slug with slashes", async () => {
+  const { articleSlug } = await import("../src/discovery.js");
+  for (const input of [
+    "example-post", " example-post ", "/example-post/", "Example-Post",
+    "https://hoeijmakers.net/example-post/", "https://www.hoeijmakers.net/example-post",
+    "https://hoeijmakers.net/example-post.md", "http://hoeijmakers.net/example-post/?ref=x#top",
+  ]) assert.equal(articleSlug(input), "example-post", input);
+  for (const input of [
+    "", "https://example.com/example-post/", "https://hoeijmakers.net/tag/ai/", "https://hoeijmakers.net/",
+    "not a slug", 42, null, "../etc/passwd",
+  ]) assert.equal(articleSlug(input), null, String(input));
+});
+
+test("fetch_article failures record why, and an unknown slug reads as not found", async () => {
+  const events = [];
+  const env = { GHOST_API_KEY: "test-key", MCP_USAGE: { writeDataPoint: (event) => events.push(event) } };
+  const mockFetch = mock.method(globalThis, "fetch", async () => new Response("", { status: 404 }));
+  try {
+    const fetchSlug = async (slug) => (await (await call({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fetch_article", arguments: { slug } } }, {}, env)).json()).result;
+    const missing = await fetchSlug("https://hoeijmakers.net/no-such-post/");
+    assert.equal(missing.isError, true);
+    assert.match(missing.content[0].text, /No publicly published article was found/);
+    assert.equal(new URL(mockFetch.mock.calls[0].arguments[0]).pathname, "/ghost/api/content/posts/slug/no-such-post/");
+    const invalid = await fetchSlug("https://example.com/x/");
+    assert.match(invalid.content[0].text, /or its hoeijmakers\.net URL/);
+    const details = events.filter((e) => e.blobs[0] === "fetch_article").map((e) => [e.blobs[1], e.blobs[18]]);
+    assert.deepEqual(details, [
+      ["error", "No publicly published article was found for that slug."],
+      ["error", "slug must be a published article slug (lowercase letters, digits, hyphens) or its hoeijmakers.net URL."],
+    ]);
+    assert.ok(events.every((e) => !e.blobs.some((b) => typeof b === "string" && b.includes("example.com"))), "the caller's input is not recorded");
+  } finally {
+    mockFetch.mock.restore();
+  }
+});

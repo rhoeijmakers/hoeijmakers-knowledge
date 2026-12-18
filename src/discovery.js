@@ -39,14 +39,37 @@ async function ghostBrowse(path, params, env, signal) {
   return response.json();
 }
 
-export async function fetchArticle(args, env) {
-  const slug = args?.slug;
-  if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,199}$/.test(slug)) {
-    throw new Error("slug must be a published article slug using lowercase letters, digits, or hyphens.");
+// The slug, taken from what agents and crawlers actually send: the bare slug, but also the article's
+// canonical URL (with or without www, trailing slash or the .md suffix) or the slug with slashes or
+// capitals. Anything that does not reduce to one slug on hoeijmakers.net returns null.
+export function articleSlug(value) {
+  if (typeof value !== "string") return null;
+  let text = value.trim();
+  if (/^https?:\/\//i.test(text)) {
+    let url;
+    try { url = new URL(text); } catch { return null; }
+    if (!["hoeijmakers.net", "www.hoeijmakers.net"].includes(url.hostname.toLowerCase())) return null;
+    text = decodeURIComponent(url.pathname);
   }
-  const data = await ghostBrowse(`${GHOST_POSTS_URL}slug/${encodeURIComponent(slug)}/`, {
-    include: "tags", fields: "id,slug,title,url,excerpt,published_at,updated_at,html",
-  }, env);
+  text = text.replace(/^\/+|\/+$/g, "").replace(/\.md$/i, "").toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,199}$/.test(text) ? text : null;
+}
+
+export async function fetchArticle(args, env) {
+  const slug = articleSlug(args?.slug);
+  if (!slug) {
+    throw new Error("slug must be a published article slug (lowercase letters, digits, hyphens) or its hoeijmakers.net URL.");
+  }
+  let data;
+  try {
+    data = await ghostBrowse(`${GHOST_POSTS_URL}slug/${encodeURIComponent(slug)}/`, {
+      include: "tags", fields: "id,slug,title,url,excerpt,published_at,updated_at,html",
+    }, env);
+  } catch (error) {
+    // Ghost answers an unknown slug with 404.
+    if (/HTTP 404\b/.test(error.message)) data = { posts: [] };
+    else throw error;
+  }
   const post = data.posts?.[0];
   if (!post) throw new Error("No publicly published article was found for that slug.");
   return {
